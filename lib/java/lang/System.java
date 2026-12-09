@@ -18,7 +18,7 @@ public final class System {
     }
 
     public static String getProperty(String key) {
-        if ("microedition.platform".equals(key)) return "Explay-B220";
+        if ("microedition.platform".equals(key)) return "Nokia/Explay-B220";  /* games with Nokia-Platform: Nokia* exit otherwise */
         if ("microedition.encoding".equals(key)) return "UTF-8";
         if ("microedition.configuration".equals(key)) return "CLDC-1.1";
         if ("microedition.profiles".equals(key)) return "MIDP-2.0";
