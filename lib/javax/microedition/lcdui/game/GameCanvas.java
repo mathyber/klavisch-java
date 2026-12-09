@@ -46,9 +46,15 @@ public abstract class GameCanvas extends Canvas {
     }
 
     public void flushGraphics(int x, int y, int w, int h) {
+        int gw = getWidth(), gh = getHeight();
+        if (x < 0) { w += x; x = 0; }
+        if (y < 0) { h += y; y = 0; }
+        if (x + w > gw) w = gw - x;
+        if (y + h > gh) h = gh - y;
         if (!isShown() || w <= 0 || h <= 0) return;
-        Draw.drawRegion(null, buffer, 0, 0, 176, getHeight(), 0, 0, 0, x, y, w, h);
-        Draw.flush(x, y, w, h);
+        int ox = go1OriginX(), oy = go1OriginY();
+        Draw.drawRegion(null, buffer, 0, 0, gw, gh, 0, ox, oy, x + ox, y + oy, w, h);
+        Draw.flush(x + ox, y + oy, w, h);
     }
 
     public void go1Key(int type, int code) {

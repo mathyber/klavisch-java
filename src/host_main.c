@@ -277,6 +277,9 @@ int main(int argc, char **argv) {
             JarIo io = {archive_read, archive_alloc, archive_release, &h, (uint32_t)ftell(h.archive)};
             if (!jar_open(&h.jar, &io)) { fprintf(stderr, "not a JAR: %s\n", argv[i]); return 66; }
             h.has_jar = 1;
+            JarStream *stream = malloc(sizeof(JarStream));
+            jvm_game_screen = stream ? jar_small_screen(&h.jar, stream) : 0;
+            free(stream);
         } else if (!strcmp(argv[i], "-card") && i+1 < argc) snprintf(card_root, sizeof(card_root), "%s", argv[++i]);
         else if (!strcmp(argv[i], "-heap") && i+1 < argc) heap_kb = (uint32_t)atoi(argv[++i]);
         else if (!strcmp(argv[i], "-meta") && i+1 < argc) meta_kb = (uint32_t)atoi(argv[++i]);

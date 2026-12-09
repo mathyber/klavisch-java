@@ -1,6 +1,7 @@
 package javax.microedition.lcdui;
 
 import go1.Events;
+import go1.Launcher;
 
 public abstract class Canvas extends Displayable {
     public static final int UP = 1;
@@ -30,11 +31,32 @@ public abstract class Canvas extends Displayable {
     protected abstract void paint(Graphics g);
 
     public final void repaint() {
-        repaint(0, 0, Display.WIDTH, Display.HEIGHT);
+        repaint(0, 0, getWidth(), getHeight());
     }
 
     public final void repaint(int x, int y, int w, int h) {
-        if (isShown()) display.requestRepaint(x, y, w, h);
+        if (isShown()) display.requestRepaint(x + go1OriginX(), y + go1OriginY(), w, h);
+    }
+
+    /* A game made for a smaller screen (go1.Launcher.screenWidth) gets that size,
+       centred, with black around it; the soft key bar stays at the bottom. */
+    public int getWidth() {
+        int w = Launcher.screenWidth();
+        return w > 0 ? w : super.getWidth();
+    }
+
+    public int getHeight() {
+        int h = Launcher.screenHeight();
+        return h > 0 ? h : super.getHeight();
+    }
+
+    public int go1OriginX() {
+        return (Display.WIDTH - getWidth()) / 2;
+    }
+
+    public int go1OriginY() {
+        int h = getHeight(), room = super.getHeight(), y = (Display.HEIGHT - h) / 2;
+        return y + h > room ? Math.max(0, room - h) : y;
     }
 
     public final void serviceRepaints() {
@@ -114,12 +136,22 @@ public abstract class Canvas extends Displayable {
        drawn turned through a DirectGraphics kept from an earlier frame, got that
        frame's last clip and vanished in turns. */
     private Graphics screen;
-    private int screenHeight;
+    private int screenHeight, screenY;
 
     public void go1Paint(Graphics g) {
-        if (screen == null || screenHeight != getHeight()) {
-            screenHeight = getHeight();
-            screen = new Graphics(null, Display.WIDTH, screenHeight);
+        int w = getWidth(), h = getHeight(), x = go1OriginX(), y = go1OriginY();
+        if (screen == null || screenHeight != h || screenY != y) {
+            screenHeight = h;
+            screenY = y;
+            screen = new Graphics(null, w, h);
+            screen.go1Origin(x, y);
+        }
+        if (w < Display.WIDTH || h < Display.HEIGHT) {
+            g.setColor(0);
+            g.fillRect(0, 0, Display.WIDTH, y);
+            g.fillRect(0, y + h, Display.WIDTH, Display.HEIGHT - y - h);
+            g.fillRect(0, y, x, h);
+            g.fillRect(x + w, y, Display.WIDTH - x - w, h);
         }
         screen.reset(g.getClipX(), g.getClipY(), g.getClipWidth(), g.getClipHeight());
         paint(screen);

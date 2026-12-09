@@ -18,6 +18,7 @@ public class Graphics {
     private final int width, height;
     private int tx, ty;
     private int cx, cy, cw, ch;  /* absolute clip */
+    private int ox, oy;  /* where (0, 0) is on the target: a small game's screen is centred */
     private int color;
     private int stroke;
     private Font font;
@@ -31,18 +32,27 @@ public class Graphics {
         font = Font.getDefaultFont();
     }
 
-    /* The state paint() starts with: Canvas reuses one Graphics for every paint. */
+    /* A width x height area at (x, y) of a larger target: the game sees only it. */
+    void go1Origin(int x, int y) {
+        ox = tx = x;
+        oy = ty = y;
+        setClip(0, 0, width, height);
+    }
+
+    /* The state paint() starts with: Canvas reuses one Graphics for every paint.
+       The clip is given in target coordinates. */
     void reset(int x, int y, int w, int h) {
-        tx = ty = 0;
+        tx = ox;
+        ty = oy;
         color = 0;
         stroke = SOLID;
         font = Font.getDefaultFont();
-        setClip(x, y, w, h);
+        setClip(x - ox, y - oy, w, h);
     }
 
     public void translate(int x, int y) { tx += x; ty += y; }
-    public int getTranslateX() { return tx; }
-    public int getTranslateY() { return ty; }
+    public int getTranslateX() { return tx - ox; }
+    public int getTranslateY() { return ty - oy; }
 
     public int getColor() { return color; }
     public int getRedComponent() { return (color >> 16) & 0xff; }
@@ -76,10 +86,10 @@ public class Graphics {
     /* Comparisons inline: games set the clip many times per frame. */
     public void setClip(int x, int y, int w, int h) {
         int x0 = x + tx, y0 = y + ty, x1 = x0 + w, y1 = y0 + h;
-        if (x0 < 0) x0 = 0;
-        if (y0 < 0) y0 = 0;
-        if (x1 > width) x1 = width;
-        if (y1 > height) y1 = height;
+        if (x0 < ox) x0 = ox;
+        if (y0 < oy) y0 = oy;
+        if (x1 > ox + width) x1 = ox + width;
+        if (y1 > oy + height) y1 = oy + height;
         cx = x0;
         cy = y0;
         cw = x1 > x0 ? x1 - x0 : 0;

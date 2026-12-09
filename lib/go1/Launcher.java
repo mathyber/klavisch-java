@@ -11,6 +11,7 @@ public final class Launcher {
     private static MIDlet midlet;
     static boolean exiting;
     private static boolean byPlatform;
+    private static int screenWidth, screenHeight;
 
     private Launcher() {}
 
@@ -32,6 +33,43 @@ public final class Launcher {
 
     /* Ends the VM even if MIDlet threads are still running. */
     private static native void halt();
+
+    /* The screen the JAR's pictures were made for (width << 16 | height), 0 for ours. */
+    private static native int gameScreen();
+
+    /* The screen a game was made for, when smaller than ours: 0 for ours. */
+    public static int screenWidth() { return screenWidth; }
+    public static int screenHeight() { return screenHeight; }
+
+    /* From Nokia-MIDlet-Original-Display-Size ("128,160"), otherwise from a
+       full-screen picture in the JAR (jar_small_screen in jar.c). Only narrower
+       screens count: a 176x208 game runs on the whole screen. */
+    private static void findScreen() {
+        if (size(getProperty("Nokia-MIDlet-Original-Display-Size"))) return;
+        int packed = gameScreen();
+        if (packed != 0 && (packed >>> 16) < Display.WIDTH) {
+            screenWidth = packed >>> 16;
+            screenHeight = packed & 0xffff;
+        }
+    }
+
+    /* "128,160", spaces allowed. */
+    private static boolean size(String text) {
+        if (text == null) return false;
+        int comma = text.indexOf(',');
+        if (comma < 0) return false;
+        int w, h;
+        try {
+            w = Integer.parseInt(text.substring(0, comma).trim());
+            h = Integer.parseInt(text.substring(comma + 1).trim());
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (w < 64 || h < 64 || w >= Display.WIDTH || h > Display.HEIGHT) return false;
+        screenWidth = w;
+        screenHeight = h;
+        return true;
+    }
 
     private static void readManifest() throws Exception {
         InputStream in = Launcher.class.getResourceAsStream("/META-INF/MANIFEST.MF");
@@ -70,6 +108,7 @@ public final class Launcher {
 
     public static void main(String[] args) throws Exception {
         readManifest();
+        findScreen();
         String entry = getProperty("MIDlet-1");
         if (entry == null) throw new IllegalStateException("No MIDlet-1 in the manifest");
         String className = entry.substring(entry.lastIndexOf(',') + 1).trim();

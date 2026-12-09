@@ -388,3 +388,41 @@ uint32_t jar_class_bytes(Jar *jar) {
     }
     return total;
 }
+
+/* Screens of older phones that a game's full-screen picture (title, background)
+   reveals, and screens as large as ours or larger. */
+static const u16 small_screens[][2] = {{128, 160}, {128, 128}, {132, 176}, {130, 130}, {120, 160}, {128, 149}};
+static const u16 large_screens[][2] = {{176, 204}, {176, 208}, {176, 220}, {208, 208}, {240, 320}, {320, 240}, {240, 400}, {352, 416}};
+
+uint32_t jar_small_screen(Jar *jar, JarStream *s) {
+    u32 best = 0, best_area = 0;
+    char name[160];
+    const u8 *p = jar->directory, *end = p+jar->directory_size;
+    for (u32 e = 0; e < jar->entries && end-p >= 46 && le32(p) == 0x02014b50; e++) {
+        u32 length = le16(p+28);
+        if ((u32)(end-p) < 46+length) break;
+        const u8 *n = p+46;
+        p += 46+length+le16(p+30)+le16(p+32);
+        if (length < 5 || length >= sizeof(name) || n[length-4] != '.' || (n[length-3] | 32) != 'p' ||
+            (n[length-2] | 32) != 'n' || (n[length-1] | 32) != 'g') continue;
+        for (u32 i = 0; i < length; i++) name[i] = (char)n[i];
+        name[length] = 0;
+        /* Only the signature and IHDR: 24 bytes of each picture are unpacked. */
+        u8 head[24];
+        u32 size, got = 0;
+        if (!jar_stream_open(jar, name, s, &size) || size < 24) continue;
+        while (got < 24) {
+            int r = jar_stream_read(s, head+got, 24-got);
+            if (r <= 0) break;
+            got += (u32)r;
+        }
+        if (got < 24 || head[0] != 0x89 || head[1] != 'P' || head[12] != 'I' || head[13] != 'H') continue;
+        u32 w = (u32)head[18] << 8 | head[19], h = (u32)head[22] << 8 | head[23];
+        if (head[16] | head[17] | head[20] | head[21]) continue;  /* over 65535 */
+        for (u32 i = 0; i < sizeof(large_screens)/sizeof(large_screens[0]); i++)
+            if (w == large_screens[i][0] && h == large_screens[i][1]) return 0;
+        for (u32 i = 0; i < sizeof(small_screens)/sizeof(small_screens[0]); i++)
+            if (w == small_screens[i][0] && h == small_screens[i][1] && w*h > best_area) { best = w << 16 | h; best_area = w*h; }
+    }
+    return best;
+}

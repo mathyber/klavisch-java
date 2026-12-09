@@ -56,6 +56,15 @@ static int launcher_halt(Thread *t, u32 *args, u32 *result) {
     return 0;
 }
 
+uint32_t jvm_game_screen;
+
+/* go1.Launcher.gameScreen(): jvm_game_screen. */
+static int launcher_game_screen(Thread *t, u32 *args, u32 *result) {
+    (void)t; (void)args;
+    result[0] = jvm_game_screen;
+    return 0;
+}
+
 /* ---------- surfaces ---------- */
 
 /* alpha: a byte per pixel, or with bits set a bit per pixel (0 or 255; only
@@ -1046,6 +1055,7 @@ typedef struct Entry { const char *cls, *name, *desc; Native fn; } Entry;
 
 static const Entry entries[] = {
     {"go1/Launcher", "halt", "()V", launcher_halt},
+    {"go1/Launcher", "gameScreen", "()I", launcher_game_screen},
     {"go1/Events", "poll", "([I)Z", events_poll},
     {"go1/Events", "post", "(II)V", events_post},
     {"go1/Draw", "fillRect", "(Ljava/lang/Object;IIIIIIIII)V", draw_fill_rect},

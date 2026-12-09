@@ -72,6 +72,10 @@ int jar_stream_open(Jar *jar, const char *name, JarStream *stream, uint32_t *siz
 int jar_stream_read(JarStream *stream, uint8_t *out, uint32_t length);
 /* A stream over deflate data in memory (a PNG's IDAT) producing size bytes. */
 void jar_stream_memory(JarStream *stream, const uint8_t *data, uint32_t length, uint32_t size);
+/* The screen a game was made for when smaller than 176x220, as width << 16 | height,
+   from a PNG exactly that size (its title or background); 0 when none, or when a
+   picture is the size of a screen as large as ours. s: a stream to work in. */
+uint32_t jar_small_screen(Jar *jar, JarStream *s);
 /* Uncompressed size of all .class entries. */
 uint32_t jar_class_bytes(Jar *jar);
 

@@ -124,6 +124,10 @@ void *jvm_scratch_alloc(Jvm *vm, uint32_t size);
 int jvm_scratch_release(Jvm *vm, void *data);
 /* Queue a MIDP event (type, value such as a key code); returns 0 if the queue is full. */
 int jvm_post_event(Jvm *vm, int type, int value);
+/* The screen the application was made for when smaller than ours (width << 16 |
+   height, 0 otherwise; see jar_small_screen), set by the host before
+   jvm_start_main: go1.Launcher centres a Canvas of that size. */
+extern uint32_t jvm_game_screen;
 /* Main class for an application JAR, read through host->read: "go1/Launcher"
    when the manifest declares MIDlet-1, otherwise its Main-Class. */
 int jvm_main_class(const JvmHost *host, char *name, uint32_t capacity);

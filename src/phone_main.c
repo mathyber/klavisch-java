@@ -682,6 +682,11 @@ static void start(const u16 *path) {
     widen(library_path, "E:\\JAVALIB.JAR");
     if (!open_archive(&library, &library_file, library_path)) { say("No E:\\JAVALIB.JAR\n"); finished = 1; return; }
     if (!open_archive(&application, &application_file, path)) { say("Cannot open the JAR\n"); finished = 1; return; }
+    /* Before the VM takes the heap: the stream is about 34 KB. */
+    JarStream *stream = api->alloc(sizeof(JarStream));
+    jvm_game_screen = stream ? jar_small_screen(&application, stream) : 0;
+    if (stream) api->free(stream);
+    LOG("screen", jvm_game_screen);
     char name[128];
     if (!jvm_main_class(&host, name, sizeof(name))) { say("No MIDlet-1 or Main-Class\n"); finished = 1; return; }
     midp = is_launcher(name);
